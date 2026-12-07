@@ -1,0 +1,29 @@
+name: meryl_print_greater_than_distinct
+description: |
+  Export high-frequency k-mers from a Meryl database using a distinct-k-mer fraction.
+keywords:
+  - k-mers
+  - filtering
+  - meryl
+tools:
+  - meryl:
+      description: Count, filter, and export k-mers.
+      homepage: https://github.com/marbl/meryl
+
+input:
+  - database:
+      type: map/directory
+      description: |
+        Metadata and an existing Meryl count database directory.
+        Set meta.id for the output basename. Set meta.distinct to override
+        the default of 0.9998 with a fraction between 0 and 1.
+      pattern: "tuple val(meta), path(database)"
+
+output:
+  - repetitive_kmers:
+      type: map/file
+      description: Metadata and a headerless text file with a k-mer and its count on each line.
+      pattern: "tuple val(meta), path(*.repetitive_kmers.txt)"
+
+authors:
+  - "EIT Generative Biology Institute"

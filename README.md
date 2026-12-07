@@ -4,15 +4,14 @@ Nextflow module for counting k-mers and exporting the high-frequency k-mers used
 
 Image `ghcr.io/eit-gbi/nf-mod-meryl:latest`
 
-## Inputs and outputs
+## Processes
 
-| Channel | Tuple | Description |
-| --- | --- | --- |
-| Input `sequences` | `tuple val(meta), path(sequence)` | Metadata and one FASTA or FASTQ file, optionally gzip-compressed |
-| Output `database` | `tuple val(meta), path(database)` | Full Meryl count database in the `<id>.meryl` directory |
-| Output `repetitive_kmers` | `tuple val(meta), path(repetitive_kmers)` | Headerless text file `<id>.repetitive_kmers.txt` with a k-mer and its count on each line |
+| Process | Path | Input | Emits |
+| --- | --- | --- | --- |
+| `MERYL_COUNT` | `count/main.nf` | `tuple val(meta), path(sequence)` with one FASTA or FASTQ file, optionally gzip-compressed | `database` with `tuple val(meta), path(database)` for the `<id>.meryl` directory |
+| `MERYL_PRINT_GREATER_THAN_DISTINCT` | `print_greater_than_distinct/main.nf` | `tuple val(meta), path(database)` with any compatible Meryl database directory | `repetitive_kmers` with `tuple val(meta), path(repetitive_kmers)` for the headerless `<id>.repetitive_kmers.txt` list of k-mers and counts |
 
-Set `meta.id` to the output basename. `meta.kmer_size` accepts integers from `3` to `64` and defaults to `15`. `meta.distinct` sets the fraction of distinct k-mers for Meryl’s `greater-than distinct=` filter and defaults to `0.9998`. To prepare a Winnowmap reference, count the reference FASTA once and pass the filtered list with that same FASTA. Keep the k-mer size consistent with the Winnowmap preset or its `-k` override. [Winnowmap reference preparation](https://github.com/marbl/Winnowmap#usage)
+Set `meta.id` to the output basename. For counting, `meta.kmer_size` accepts integers from `3` to `64` and defaults to `15`. For filtering, `meta.distinct` accepts a fraction from `0` to `1` and defaults to `0.9998`.
 
 ## Use in a pipeline
 
@@ -26,27 +25,29 @@ Add this to your pipeline’s `nextflow.config` and enable your container runtim
 includeConfig 'modules/meryl/conf/module.config'
 ```
 
+Import either process directly. To prepare a Winnowmap reference, run both as shown below and pass the filtered list alongside the original reference FASTA. Keep the k-mer size consistent with the Winnowmap preset or its `-k` override. [Winnowmap reference preparation](https://github.com/marbl/Winnowmap#usage)
+
 ```groovy
-include { MERYL } from './modules/meryl/main.nf'
+include { MERYL_COUNT } from './modules/meryl/count/main.nf'
+include { MERYL_PRINT_GREATER_THAN_DISTINCT } from './modules/meryl/print_greater_than_distinct/main.nf'
 
 workflow {
     sequences = channel.of(
         tuple([id: 'reference'], file('reference.fa', checkIfExists: true))
     )
 
-    MERYL(sequences)
-    MERYL.out.database.view()
-    MERYL.out.repetitive_kmers.view()
+    MERYL_COUNT(sequences)
+    MERYL_PRINT_GREATER_THAN_DISTINCT(MERYL_COUNT.out.database)
 }
 ```
 
-You can also import `MERYL_MERYL` from `./modules/meryl/meryl/main.nf` to call the process directly. Use a `withName: MERYL_MERYL` selector to configure `cpus`, `memory`, or additional `meryl count` options through `ext.args`. The calling pipeline controls output publishing.
+The root `main.nf` also exports a `MERYL` workflow that takes the sequence channel, runs both commands and emits `database` and `repetitive_kmers`. Use `withName: MERYL_COUNT` or `withName: MERYL_PRINT_GREATER_THAN_DISTINCT` to configure `cpus` and `memory` for each process. Set `ext.args` on `MERYL_COUNT` for extra counting options. The calling pipeline controls output publishing.
 
 To use a local image, run `docker build -t nf-mod-meryl:local modules/meryl` from the pipeline root and add this override after `includeConfig`.
 
 ```groovy
 process {
-    withName: MERYL_MERYL {
+    withName: 'MERYL_.*' {
         container = 'nf-mod-meryl:local'
     }
 }
