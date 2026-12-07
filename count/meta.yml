@@ -1,6 +1,6 @@
-name: meryl_meryl
+name: meryl_count
 description: |
-  Count canonical k-mers with Meryl and export a list of high-frequency k-mers.
+  Count canonical k-mers with Meryl.
 keywords:
   - k-mers
   - sequence
@@ -11,12 +11,12 @@ tools:
       homepage: https://github.com/marbl/meryl
 
 input:
-  - sequences:
+  - sequence:
       type: map/file
       description: |
         Metadata and one FASTA or FASTQ file, optionally gzip-compressed.
-        Set meta.id for the output basename. Optional meta.kmer_size and
-        meta.distinct override the defaults of 15 and 0.9998.
+        Set meta.id for the output basename. Set meta.kmer_size to override
+        the default of 15 with an integer from 3 to 64.
       pattern: "tuple val(meta), path(sequence)"
 
 output:
@@ -24,10 +24,6 @@ output:
       type: map/directory
       description: Metadata and the Meryl directory containing all k-mer counts.
       pattern: "tuple val(meta), path(*.meryl)"
-  - repetitive_kmers:
-      type: map/file
-      description: Metadata and a headerless text file with a k-mer and its count on each line.
-      pattern: "tuple val(meta), path(*.repetitive_kmers.txt)"
 
 authors:
   - "EIT Generative Biology Institute"
