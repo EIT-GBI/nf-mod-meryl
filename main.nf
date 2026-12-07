@@ -1,15 +1,13 @@
-process MERYL {
-    // tag "${meta.id}"
+include { MERYL_MERYL } from './meryl/main'
 
-    input:
-    // TODO: declare inputs, e.g. tuple val(meta), path(reads)
+workflow MERYL {
+    take:
+    sequences
 
-    output:
-    // TODO: declare outputs, e.g. tuple val(meta), path("*.out"), emit: out
+    main:
+    MERYL_MERYL(sequences)
 
-    script:
-    def args = task.ext.args ?: ''
-    """
-    # TODO: meryl command
-    """
+    emit:
+    database = MERYL_MERYL.out.database
+    repetitive_kmers = MERYL_MERYL.out.repetitive_kmers
 }
